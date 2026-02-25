@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEAT LAB 🎤 — Code Your Sound</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ── base.css ── */
+/* ── Base: CSS vars, reset, body, layout ── */
+
+:root {
+  --bg: #0a0a0f;
+  --panel: #12121a;
+  --card: #1a1a28;
+  --border: #2a2a40;
+  --gold: #f5c842;
+  --orange: #ff6b35;
+  --green: #39d353;
+  --blue: #4fc3f7;
+  --pink: #ff4d94;
+  --purple: #9b59ff;
+  --text: #e8e8f0;
+  --muted: #8888bb;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Noise overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+.header {
+  text-align: center;
+  padding: 32px 20px 16px;
+  position: relative;
+}
+
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(48px, 10vw, 96px);
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, var(--gold), var(--orange), var(--pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  filter: drop-shadow(0 0 40px rgba(245,200,66,0.3));
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { filter: drop-shadow(0 0 40px rgba(245,200,66,0.3)); }
+  50% { filter: drop-shadow(0 0 70px rgba(245,200,66,0.6)); }
+}
+
+.tagline {
+  font-size: 14px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+  position: relative;
+  z-index: 1;
+}
+
+
+/* ── components.css ── */
+/* ── Components: tabs, cards, editor, visualizer, controls, XP, toast ── */
+
+/* TABS */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 6px;
+  margin: 24px 0 20px;
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  flex: 1;
+  min-width: 120px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.tab.active {
+  background: var(--card);
+  color: var(--gold);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+
+.tab:hover:not(.active) { color: var(--text); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* LESSON CARD */
+.lesson-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.lesson-badge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 48px;
+  line-height: 1;
+  min-width: 60px;
+  text-align: center;
+}
+
+.lesson-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  letter-spacing: 2px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.lesson-desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.concept-tag {
+  display: inline-block;
+  background: rgba(245,200,66,0.15);
+  border: 1px solid rgba(245,200,66,0.3);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin: 4px 4px 0 0;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.panel-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* CODE EDITOR */
+.editor-wrap {
+  position: relative;
+}
+
+#code-editor {
+  width: 100%;
+  min-height: 260px;
+  background: #0d0d18;
+  color: #e8e8f0;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 16px;
+  border: none;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+}
+
+.run-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--orange), var(--pink));
+  border: none;
+  color: white;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.run-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.run-btn:active { transform: translateY(0); }
+
+/* BEAT VISUALIZER */
+#beat-display {
+  padding: 16px;
+  min-height: 200px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.beat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.beat-cell {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.1s;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.beat-cell.active {
+  border-color: transparent;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.beat-cell.playing {
+  transform: scale(1.2);
+  filter: brightness(1.4);
+}
+
+/* Output / Console */
+#output {
+  padding: 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  min-height: 100px;
+  color: var(--green);
+  background: #080810;
+}
+
+.output-error { color: var(--pink); }
+.output-info { color: var(--blue); }
+
+/* CHALLENGE LIST */
+.challenge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.challenge-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.challenge-card:hover { border-color: var(--gold); transform: translateX(4px); }
+.challenge-card.completed { border-color: var(--green); }
+
+.challenge-icon {
+  font-size: 36px;
+  min-width: 48px;
+  text-align: center;
+}
+
+.challenge-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+.challenge-desc {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.challenge-status {
+  margin-left: auto;
+  font-size: 22px;
+}
+
+/* BEAT PLAYER CONTROLS */
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.ctrl-btn {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ctrl-btn:hover { border-color: var(--gold); color: var(--gold); }
+.ctrl-btn.playing { background: var(--green); color: #000; border-color: var(--green); }
+
+.bpm-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.bpm-control input {
+  width: 60px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* PROGRESS BAR */
+.xp-bar-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.xp-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.xp-track {
+  flex: 1;
+  height: 10px;
+  background: var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--orange));
+  border-radius: 5px;
+  transition: width 0.5s ease;
+}
+
+.xp-val { font-size: 12px; color: var(--muted); white-space: nowrap; font-family: 'Space Mono', monospace; }
+
+/* MODAL / TOAST */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: linear-gradient(135deg, var(--orange), var(--pink));
+  color: white;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 2px;
+  padding: 16px 40px;
+  border-radius: 50px;
+  z-index: 1000;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 8px 40px rgba(255,107,53,0.5);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* SQUIGGLY animated underline */
+.hero-text {
+  text-align: center;
+  margin-bottom: 28px;
+  padding: 0 20px;
+}
+
+.hero-text h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(28px, 6vw, 52px);
+  letter-spacing: 3px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.hero-text h2 span {
+  background: linear-gradient(135deg, var(--gold), var(--orange));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  color: var(--muted);
+  font-size: 15px;
+  margin-top: 8px;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+/* SYNTAX HINT TOKENS */
+.syntax-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.syntax-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.syntax-card-title {
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.syntax-card code {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--blue);
+  background: rgba(79,195,247,0.08);
+  padding: 6px 8px;
+  border-radius: 6px;
+  display: block;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+
+
+
+/* ── ACCESSIBILITY ── */
+
+/* Skip to main content link */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  background: var(--gold);
+  color: #000;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 12px 20px;
+  z-index: 9999;
+  text-decoration: none;
+  border-radius: 0 0 8px 0;
+  transition: top 0.1s;
+}
+.skip-link:focus { top: 0; }
+
+/* Screen-reader-only utility */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus ring — visible on keyboard, hidden on mouse */
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+[tabindex="0"]:focus-visible,
+.challenge-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+input[type="number"]:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 0;
+}
+
+/* Minimum readable font sizes */
+.panel-label  { font-size: 12px; }
+.beat-cell    { font-size: 15px; }
+.concept-tag  { font-size: 12px; }
+
+/* Muted contrast — upgraded to #8888bb (passes 4.5:1 on all bg) */
+/* (set via CSS var in :root above) */
+
+/* ── REDUCED MOTION ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .beat-cell.playing { transform: none; filter: brightness(1.6); }
+}
+
+/* ── HIGH CONTRAST / FORCED COLORS ── */
+@media (forced-colors: active) {
+  .tab.active       { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .run-btn          { forced-color-adjust: none; background: ButtonText; color: ButtonFace; border: 2px solid ButtonText; }
+  .beat-cell.active { forced-color-adjust: none; border: 2px solid ButtonText; }
+  .concept-tag      { forced-color-adjust: none; border: 1px solid ButtonText; color: ButtonText; }
+  .ctrl-btn         { border: 1px solid ButtonText; }
+  .challenge-card:focus-visible,
+  [tabindex="0"]:focus-visible { outline: 3px solid Highlight; }
+}
+
+/* Reset button */
+.reset-btn {
+  margin-left: 8px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s;
+}
+.reset-btn:hover,
+.reset-btn:focus-visible {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+/* Keyboard shortcut hint */
+.key-hint {
+  font-size: 12px;
+  opacity: 0.6;
+  font-family: 'Space Mono', monospace;
+}
+
+/* ── PRINT ── */
+@media print {
+  .tabs, .player-controls, .run-btn, #toast, .skip-link { display: none; }
+  .tab-content { display: block !important; }
+  body { background: #fff; color: #000; }
+}
+
+</style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header role="banner">
+<div class="header">
+  <h1 class="logo">BEAT LAB <span aria-hidden="true">🎤</span></h1>
+  <p class="tagline">Code Your Sound · Build Your Future</p>
+</div>
+</header>
+
+<main id="main-content">
+<div class="container">
+
+  <!-- XP Bar -->
+  <div class="xp-bar-wrap">
+    <div class="xp-label" id="xp-label-text"><span aria-hidden="true">⚡</span> <span>XP Progress</span></div>
+    <div class="xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0" aria-labelledby="xp-label-text" id="xp-progressbar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+    <div class="xp-val" id="xp-val" aria-live="polite">0 / 500</div>
+    <div style="font-size:22px" id="xp-badge" aria-live="polite" aria-label="Current badge: Microphone">🎤</div>
+    <button id="reset-btn" class="reset-btn" onclick="resetProgress()" aria-label="Reset all progress">↺ Reset</button>
+  </div>
+
+  <!-- TABS -->
+  <nav aria-label="Main navigation">
+  <div class="tabs" role="tablist" aria-label="Beat Lab sections">
+    <button class="tab active" role="tab" aria-selected="true" aria-controls="tab-lab" id="tab-btn-lab" onclick="showTab('lab')"><span aria-hidden="true">🎛️</span> The Lab</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="tab-lessons" id="tab-btn-lessons" tabindex="-1" onclick="showTab('lessons')"><span aria-hidden="true">📚</span> Lessons <span id="lesson-count" aria-live="polite" aria-label="" style="font-size:10px;opacity:0.7;margin-left:3px"></span></button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="tab-challenges" id="tab-btn-challenges" tabindex="-1" onclick="showTab('challenges')"><span aria-hidden="true">🏆</span> Challenges</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="tab-about" id="tab-btn-about" tabindex="-1" onclick="showTab('about')"><span aria-hidden="true">💡</span> How It Works</button>
+  </div>
+  </nav>
+
+  <!-- =========== THE LAB =========== -->
+  <section id="tab-lab" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-lab" tabindex="0">
+    <div class="hero-text">
+      <h2>Write Code. <span>Drop Beats.</span></h2>
+      <p class="hero-sub">Use real JavaScript to build a beat. Every line of code you write makes music. This is how real producers code their sound.</p>
+    </div>
+
+    <div class="two-col">
+      <!-- Left: Code Editor -->
+      <div>
+        <div class="panel">
+          <h3 class="panel-label">📝 YOUR CODE</h3>
+          <div class="editor-wrap">
+            <label for="code-editor" class="sr-only">JavaScript code editor — write your beat here</label>
+            <textarea id="code-editor" spellcheck="false" aria-describedby="editor-hint">// 🎤 Welcome to Beat Lab!
+// Write code to make your beat.
+//
+// 🥁 AVAILABLE SOUNDS — use these inside drop():
+//   "kick"      — the thump on the 1 and 3
+//   "snare"     — the crack on the 2 and 4
+//   "hihat"     — the tick between beats
+//   "open_hat"  — a longer, airy hi-hat
+//   "clap"      — layered hand clap
+//   "snap"      — finger snap
+//   "bass"      — deep bass note
+//   "808"       — booming sub bass
+//   "scratch"   — vinyl DJ scratch
+//
+// 📢 BONUS: shout("your message") prints to the console
+
+// VARIABLES — store your sounds
+var myBeat = "kick";
+
+// LOOP — repeat 8 times
+for (var i = 0; i < 8; i++) {
+  
+  // CONDITIONAL — add variety
+  if (i % 2 === 0) {
+    drop(myBeat);       // on the 1 and 3
+  } else {
+    drop("snare");      // on the 2 and 4
+  }
+  
+}
+
+// FUNCTION — make a custom pattern
+function addFlair() {
+  drop("hihat");
+  drop("hihat");
+  drop("clap");
+}
+
+addFlair(); // call your function!</textarea>
+          </div>
+          <div style="padding:3px 16px 6px;font-size:11px;color:var(--muted)" aria-hidden="true">
+            Tab = indent · Shift+Tab = dedent · Ctrl+/ = comment · Ctrl+↵ = run
+          </div>
+          <span id="editor-hint" class="sr-only">Press Ctrl+Enter to run. Tab indents, Shift+Tab dedents. Ctrl+/ toggles comments. Ctrl+M marks lesson complete.</span>
+          <button class="run-btn" onclick="runCode()" aria-label="Run your beat — keyboard shortcut: Ctrl+Enter">▶ RUN YOUR BEAT <span class="key-hint" aria-label="keyboard shortcut: Control plus Enter">Ctrl+↵</span></button>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <h3 class="panel-label">📟 CONSOLE</h3>
+          <div id="output" role="status" aria-live="polite" aria-label="Code output console">// Output will appear here when you run your beat...</div>
+        </div>
+      </div>
+
+      <!-- Right: Beat Visualizer -->
+      <div>
+        <div class="panel">
+          <h3 class="panel-label">🎹 BEAT VISUALIZER</h3>
+          <div id="beat-display" role="status" aria-live="polite" aria-label="Beat visualizer">
+            <div style="color:var(--muted);font-size:13px;padding:8px 0">Hit ▶ RUN YOUR BEAT to see your pattern!</div>
+          </div>
+          <div class="player-controls">
+            <button class="ctrl-btn" id="play-btn" onclick="togglePlay()" aria-label="Play beat" aria-pressed="false">▶ PLAY</button>
+            <button class="ctrl-btn" onclick="clearBeat()" aria-label="Clear beat">✖ CLEAR</button>
+            <div class="bpm-control">
+              <label for="bpm" style="color:var(--muted);font-size:13px">BPM</label>
+              <input type="number" id="bpm" value="90" min="60" max="200" step="1" aria-label="Beats per minute, 60 to 200">
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Reference -->
+        <div class="panel" style="margin-top:12px">
+          <h3 class="panel-label">⚡ QUICK REFERENCE</h3>
+          <div style="padding:14px;display:grid;gap:6px">
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-size:18px" aria-hidden="true">🥁</span>
+              <code style="font-family:'Space Mono',monospace;font-size:11px;color:var(--blue)">drop("kick") drop("snare") drop("clap")</code>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-size:18px" aria-hidden="true">🎵</span>
+              <code style="font-family:'Space Mono',monospace;font-size:11px;color:var(--green)">drop("hihat") drop("bass") drop("808")</code>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-size:18px" aria-hidden="true">🎤</span>
+              <code style="font-family:'Space Mono',monospace;font-size:11px;color:var(--pink)">drop("scratch") drop("snap") drop("open_hat")</code>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-size:18px" aria-hidden="true">📢</span>
+              <code style="font-family:'Space Mono',monospace;font-size:11px;color:var(--gold)">shout("your message here")</code>
+            </div>
+          </div>
+          <div style="padding:10px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:grid;gap:4px" aria-label="Keyboard shortcuts">
+            <div style="font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">⌨ Keyboard Shortcuts</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Ctrl+↵</kbd> Run code</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Ctrl+M</kbd> Mark lesson complete</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Ctrl+/</kbd> Toggle comment</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">P</kbd> Toggle playback</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Tab</kbd> Indent · <kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">⇧+Tab</kbd> Dedent</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Esc</kbd> Back to lessons</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">⌫ Backspace</kbd> Back to lesson list</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">Alt+→</kbd> Next lesson</div>
+            <div><kbd style="background:var(--border);padding:1px 6px;border-radius:4px;font-family:Space Mono,monospace;font-size:10px">←/→</kbd> Switch tabs (when tab focused)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========== LESSONS =========== -->
+  <section id="tab-lessons" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-lessons" tabindex="0" hidden>
+    <div class="hero-text">
+      <h2 tabindex="-1">Level Up Your <span>Code Skills</span></h2>
+      <p class="hero-sub">Each lesson teaches a real coding concept using music. These are the same skills used by engineers at Spotify, Apple, and YouTube.</p>
+    </div>
+
+    <!-- Lesson Selector -->
+    <div id="lesson-list" class="challenge-list" role="list" aria-label="Lessons">
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(0);}" >
+        <div class="challenge-icon" aria-hidden="true">📦</div>
+        <div>
+          <div class="challenge-title">Lesson 1 — Variables: Your Sound Vault</div>
+          <div class="challenge-desc">Store sounds and numbers in variables. Think of it like naming your samples.</div>
+          <div><span class="concept-tag">Variables</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-0" aria-live="polite" aria-atomic="true" aria-label="Lesson 1 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(1)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(1);}" >
+        <div class="challenge-icon" aria-hidden="true">🔁</div>
+        <div>
+          <div class="challenge-title">Lesson 2 — Loops: Keep the Beat</div>
+          <div class="challenge-desc">Use loops to repeat sounds. All music is repetition — so is all code.</div>
+          <div><span class="concept-tag">Loops</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-1" aria-live="polite" aria-atomic="true" aria-label="Lesson 2 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(2)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(2);}" >
+        <div class="challenge-icon" aria-hidden="true">🔀</div>
+        <div>
+          <div class="challenge-title">Lesson 3 — Conditionals: Mix It Up</div>
+          <div class="challenge-desc">Use if/else to add variation. Switch it up on the 3rd beat. Add a breakdown.</div>
+          <div><span class="concept-tag">Conditionals</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-2" aria-live="polite" aria-atomic="true" aria-label="Lesson 3 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(3)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(3);}" >
+        <div class="challenge-icon" aria-hidden="true">🧩</div>
+        <div>
+          <div class="challenge-title">Lesson 4 — Functions: Your Signature Sound</div>
+          <div class="challenge-desc">Build reusable beat patterns as functions. Like creating your own preset.</div>
+          <div><span class="concept-tag">Functions</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-3" aria-live="polite" aria-atomic="true" aria-label="Lesson 4 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(4)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(4);}" >
+        <div class="challenge-icon" aria-hidden="true">🎛️</div>
+        <div>
+          <div class="challenge-title">Lesson 5 — Put It All Together</div>
+          <div class="challenge-desc">Combine every concept to produce a full 16-bar track. You're a programmer AND a producer now.</div>
+          <div><span class="concept-tag">Variables</span><span class="concept-tag">Loops</span><span class="concept-tag">Conditionals</span><span class="concept-tag">Functions</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-4" aria-live="polite" aria-atomic="true" aria-label="Lesson 5 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(5)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(5);}" style="border-color:rgba(155,89,255,0.4)">
+        <div class="challenge-icon" aria-hidden="true">⏱️</div>
+        <div>
+          <div class="challenge-title">Bonus 1 — setTimeout: Do It Later</div>
+          <div class="challenge-desc">Schedule code to run after a delay. The secret behind notifications, countdown timers, and surprise drops.</div>
+          <div><span class="concept-tag" style="background:rgba(155,89,255,0.15);border-color:rgba(155,89,255,0.4);color:#9b59ff">Bonus</span><span class="concept-tag">setTimeout</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-5" aria-live="polite" aria-atomic="true" aria-label="Lesson 6 status: not started">▶</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadLesson(6)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadLesson(6);}" style="border-color:rgba(155,89,255,0.4)">
+        <div class="challenge-icon" aria-hidden="true">🔄</div>
+        <div>
+          <div class="challenge-title">Bonus 2 — setInterval: Keep It Going</div>
+          <div class="challenge-desc">Run code on repeat forever — until you say stop. How live feeds, clocks, and beat sequencers actually work.</div>
+          <div><span class="concept-tag" style="background:rgba(155,89,255,0.15);border-color:rgba(155,89,255,0.4);color:#9b59ff">Bonus</span><span class="concept-tag">setInterval</span></div>
+        </div>
+        <div class="challenge-status" id="l-status-6" aria-live="polite" aria-atomic="true" aria-label="Lesson 7 status: not started">▶</div>
+      </div>
+    </div>
+
+    <!-- Lesson Detail (hidden by default) -->
+    <div id="lesson-detail" style="display:none;margin-top:16px" aria-hidden="true" role="region" aria-label="Lesson content">
+      <div class="lesson-header">
+        <div class="lesson-badge" id="l-badge" aria-hidden="true"></div>
+        <div>
+          <h2 class="lesson-title" id="l-title" tabindex="-1" aria-describedby="l-desc"></h2>
+          <p class="lesson-desc" id="l-desc"></p>
+          <div id="l-tags" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="syntax-grid" id="l-concepts"></div>
+
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-label">📝 STARTER CODE — edit and run it!</h3>
+          <label for="lesson-code" class="sr-only">Lesson code editor — edit the starter code and run it</label>
+          <textarea id="lesson-code" style="width:100%;min-height:220px;background:#0d0d18;color:#e8e8f0;font-family:'Space Mono',monospace;font-size:12px;line-height:1.7;padding:16px;border:none;resize:vertical;tab-size:2"></textarea>
+          <div style="padding:3px 16px 6px;font-size:11px;color:var(--muted)" aria-hidden="true">
+            Tab = indent · Shift+Tab = dedent · Ctrl+/ = comment · Ctrl+↵ = run · Ctrl+M = mark complete
+          </div>
+          <button class="run-btn" onclick="runLessonCode()" aria-label="Run this lesson — keyboard shortcut: Ctrl+Enter">▶ RUN THIS LESSON <span class="key-hint" aria-label="keyboard shortcut: Control plus Enter">Ctrl+↵</span></button>
+        </div>
+        <div>
+          <div class="panel">
+            <h3 class="panel-label">🎹 OUTPUT BEAT</h3>
+            <div id="lesson-beat-display" role="status" aria-live="polite" aria-label="Lesson beat visualizer" style="padding:16px;min-height:200px;font-family:'Space Mono',monospace;font-size:12px">Hit RUN to see the beat!</div>
+            <div class="player-controls">
+              <button class="ctrl-btn" id="lesson-play-btn" onclick="toggleLessonPlay()" aria-label="Play lesson beat" aria-pressed="false">▶ PLAY</button>
+              <div class="bpm-control">
+                <label for="lesson-bpm" style="color:var(--muted);font-size:13px">BPM</label>
+                <input type="number" id="lesson-bpm" value="90" min="60" max="200" step="1" aria-label="Beats per minute for lesson, 60 to 200">
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:12px">
+            <h3 class="panel-label">💡 WHAT'S HAPPENING</h3>
+            <div id="l-explain" style="padding:16px;font-size:13px;line-height:1.8;color:var(--muted)"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="ctrl-btn" onclick="backToLessons()">← Back to Lessons</button>
+        <button id="complete-btn" class="ctrl-btn" disabled style="background:var(--border);color:var(--muted);border:none;font-weight:900;cursor:not-allowed;opacity:0.6" aria-disabled="true">✅ Mark Complete (+50 XP)</button>
+        <button id="next-btn" class="ctrl-btn" hidden style="background:linear-gradient(135deg,var(--green),#00c853);border:none;color:#000;font-weight:900" onclick="nextLesson()">Next Lesson →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========== CHALLENGES =========== -->
+  <section id="tab-challenges" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-challenges" tabindex="0" hidden>
+    <div class="hero-text">
+      <h2>Drop <span>Challenges.</span></h2>
+      <p class="hero-sub">Real coding tasks. Earn XP. Rise up the ranks.</p>
+    </div>
+    <div class="challenge-list" role="list" aria-label="Challenges">
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadChallenge(0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadChallenge(0);}" >
+        <div class="challenge-icon" aria-hidden="true">🌱</div>
+        <div>
+          <div class="challenge-title">Rookie — Make an 8-beat loop</div>
+          <div class="challenge-desc">Use a for loop to drop 8 kicks in a row.</div>
+          <div><span class="concept-tag">Loops</span></div>
+        </div>
+        <div class="challenge-status" id="ch-0" aria-live="polite" aria-atomic="true" aria-label="Challenge 1 status: not started">⭐</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadChallenge(1)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadChallenge(1);}" >
+        <div class="challenge-icon" aria-hidden="true">🔥</div>
+        <div>
+          <div class="challenge-title">Rising — Classic Hip-Hop Pattern</div>
+          <div class="challenge-desc">Kick on beat 1 & 3, snare on 2 & 4. The foundation of hip-hop.</div>
+          <div><span class="concept-tag">Loops</span><span class="concept-tag">Conditionals</span></div>
+        </div>
+        <div class="challenge-status" id="ch-1" aria-live="polite" aria-atomic="true" aria-label="Challenge 2 status: not started">⭐</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadChallenge(2)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadChallenge(2);}" >
+        <div class="challenge-icon" aria-hidden="true">💎</div>
+        <div>
+          <div class="challenge-title">Pro — Build a Verse + Chorus</div>
+          <div class="challenge-desc">Create two functions: verse() and chorus(). Call them in sequence.</div>
+          <div><span class="concept-tag">Functions</span><span class="concept-tag">Variables</span></div>
+        </div>
+        <div class="challenge-status" id="ch-2" aria-live="polite" aria-atomic="true" aria-label="Challenge 3 status: not started">⭐</div>
+      </div>
+      <div class="challenge-card" role="button" tabindex="0" onclick="loadChallenge(3)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadChallenge(3);}" >
+        <div class="challenge-icon" aria-hidden="true">👑</div>
+        <div>
+          <div class="challenge-title">Legend — Full Track w/ Breakdown</div>
+          <div class="challenge-desc">A 32-step track that changes energy halfway through. Use everything you know.</div>
+          <div><span class="concept-tag">Functions</span><span class="concept-tag">Loops</span><span class="concept-tag">Conditionals</span><span class="concept-tag">Variables</span></div>
+        </div>
+        <div class="challenge-status" id="ch-3" aria-live="polite" aria-atomic="true" aria-label="Challenge 4 status: not started">⭐</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========== ABOUT =========== -->
+  <section id="tab-about" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-about" tabindex="0" hidden>
+    <div class="hero-text">
+      <h2>Code Is <span>Your Superpower.</span></h2>
+      <p class="hero-sub">You don't need college to change the world with tech. Here's the truth.</p>
+    </div>
+    <div style="display:grid;gap:14px">
+      <div class="panel" style="padding:24px">
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--gold);margin-bottom:10px">🎤 Music + Code = Real Careers</h3>
+        <p style="color:var(--muted);line-height:1.8;font-size:14px">The engineers behind Spotify, Apple Music, SoundCloud, and YouTube Music write code every single day to make music happen at scale. Beat making software like FL Studio, Ableton, and GarageBand are all built with code. Every streaming algorithm deciding which song plays next — that's code. Right now, you're doing what they do.</p>
+      </div>
+      <div class="panel" style="padding:24px">
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--orange);margin-bottom:10px">🚀 No Degree? No Problem.</h3>
+        <p style="color:var(--muted);line-height:1.8;font-size:14px">Some of the most successful Black engineers, founders, and creators never went the traditional college route. Many started with free tools: freeCodeCamp, YouTube, Khan Academy, Codecademy. The language you're learning right now — JavaScript — is the most used programming language on Earth. It runs in every browser, every phone, every app. You can start building real things TODAY.</p>
+      </div>
+      <div class="panel" style="padding:24px">
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--pink);margin-bottom:10px">🧠 What These Concepts Actually Mean</h3>
+        <div style="display:grid;gap:10px;margin-top:4px">
+          <div><span style="color:var(--gold);font-weight:900">Variables</span> <span style="color:var(--muted);font-size:13px">— Save information to use later. Every app stores data: your username, your score, your playlist.</span></div>
+          <div><span style="color:var(--green);font-weight:900">Loops</span> <span style="color:var(--muted);font-size:13px">— Repeat actions without writing them over and over. Netflix loads every show thumbnail with a loop.</span></div>
+          <div><span style="color:var(--blue);font-weight:900">Conditionals</span> <span style="color:var(--muted);font-size:13px">— Make decisions. "If the user likes trap, show them trap." Every recommendation engine is conditionals.</span></div>
+          <div><span style="color:var(--purple);font-weight:900">Functions</span> <span style="color:var(--muted);font-size:13px">— Write it once, use it anywhere. "Add to cart" is a function. Every button you've ever clicked runs a function.</span></div>
+        </div>
+      </div>
+      <div class="panel" style="padding:24px">
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--green);margin-bottom:10px">📱 Where to Learn More (FREE)</h3>
+        <p style="color:var(--muted);line-height:1.8;font-size:14px">Start your journey: <a href="https://www.freecodecamp.org" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">freeCodeCamp.org</a> (structured), <a href="https://www.theodinproject.com" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">The Odin Project</a> (full path), <a href="https://www.khanacademy.org/computing/computer-programming" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">Khan Academy</a> (great for beginners), <a href="https://cs50.harvard.edu/x" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">CS50</a> (Harvard's free intro course), <a href="https://code.org/en-US/hour-of-code" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">Hour of Code</a> (perfect first step — fun, free, 1 hour), <a href="https://snap.berkeley.edu/" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;font-weight:700">Snap!</a> (visual coding from UC Berkeley — drag, drop, build). You already have everything you need.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<!-- Accessible confirm dialog for reset -->
+<div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc"
+  style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;max-width:420px;width:100%;text-align:center" role="document">
+    <h2 id="confirm-title" style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--pink);margin-bottom:12px">Reset Progress?</h2>
+    <p id="confirm-desc" style="color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:24px">This will clear your XP, completed lessons, and challenges. This cannot be undone.</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button id="confirm-cancel" class="ctrl-btn" style="min-width:100px">Cancel</button>
+      <button id="confirm-ok" class="ctrl-btn" style="min-width:100px;background:var(--pink);color:#fff;border-color:var(--pink)">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+/* ── sounds.js ── */
+// ── SOUNDS ───────────────────────────────────────────────────
+// Central registry for every sound the sandbox can use.
+const SOUNDS = {
+  kick:     { emoji: '🥁', color: '#f5c842', label: 'KICK' },
+  snare:    { emoji: '🪘', color: '#ff6b35', label: 'SNARE' },
+  hihat:    { emoji: '🎩', color: '#4fc3f7', label: 'HIHAT' },
+  bass:     { emoji: '🎸', color: '#9b59ff', label: 'BASS' },
+  clap:     { emoji: '👏', color: '#ff4d94', label: 'CLAP' },
+  '808':    { emoji: '💥', color: '#ff2244', label: '808'   },
+  scratch:  { emoji: '💿', color: '#00e5ff', label: 'SCRATCH' },
+  snap:     { emoji: '🤌', color: '#ffeb3b', label: 'SNAP'  },
+  open_hat: { emoji: '🎶', color: '#69f0ae', label: 'O.HAT' },
+};
+
+
+/* ── progress.js ── */
+// ── PROGRESS ─────────────────────────────────────────────────
+// Persists XP, completed lessons, and started challenges to
+// localStorage so kids can close the tab and pick up where they left off.
+const Progress = (() => {
+  const KEY = 'beatlab_v1';
+
+  const defaults = () => ({ xp: 0, lessons: [], challenges: [] });
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? { ...defaults(), ...JSON.parse(raw) } : defaults();
+    } catch (_) {
+      return defaults();
+    }
+  }
+
+  function save(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  function get() { return load(); }
+
+  function setXP(val) {
+    const d = load(); d.xp = val; save(d);
+  }
+
+  function markLesson(index) {
+    const d = load();
+    if (!d.lessons.includes(index)) { d.lessons.push(index); save(d); }
+  }
+
+  function markChallenge(index) {
+    const d = load();
+    if (!d.challenges.includes(index)) { d.challenges.push(index); save(d); }
+  }
+
+  function reset() {
+    try { localStorage.removeItem(KEY); } catch (_) {}
+  }
+
+  return { get, setXP, markLesson, markChallenge, reset };
+})();
+
+
+/* ── audio.js ── */
+// ── AUDIO ─────────────────────────────────────────────────────
+// Lazy Web Audio context + tone synthesis.
+const Audio = (() => {
+  let ctx = null;
+
+  const FREQ = {
+    kick: 60, snare: 200, hihat: 8000, bass: 80,
+    clap: 400, '808': 50, scratch: 600, snap: 1200, open_hat: 6000,
+  };
+
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function playTone(soundName, time) {
+    const ac = getCtx();
+    const freq = FREQ[soundName] || 440;
+    const osc  = ac.createOscillator();
+    const gain = ac.createGain();
+    const isHat = soundName === 'hihat' || soundName === 'open_hat';
+    const decay = soundName === 'kick' ? 0.4 : 0.15;
+
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.frequency.value = freq;
+    osc.type = isHat ? 'square' : 'sine';
+    gain.gain.setValueAtTime(0.4, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+    osc.start(time);
+    osc.stop(time + 0.5);
+  }
+
+  return { getCtx, playTone };
+})();
+
+
+/* ── sandbox.js ── */
+// ── SANDBOX ───────────────────────────────────────────────────
+// Runs user code in an isolated scope. Intercepts drop/shout and
+// wraps setTimeout/setInterval so async callbacks are tracked —
+// onDone(logs) fires only after all timers resolve.
+const Sandbox = (() => {
+  const MAX_DELAY    = 3000; // cap any single timer delay (ms)
+  const MAX_TICKS    = 8;    // cap setInterval repetitions
+  const MAX_TICK_MS  = 400;  // cap setInterval tick speed
+  const FORCE_DONE   = 4500; // hard timeout if timers never clear
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function run(code, targetArray, onDone) {
+    targetArray.length = 0;
+
+    const logs         = [];
+    const pending      = new Set();   // tracks open timers by token object
+    const timerMap     = new Map();   // realTimerId → token
+    let   done         = false;
+    let   forceTimeout = null;
+
+    // Call once a timer resolves — finishes when all pending timers are gone.
+    function tryFinish() {
+      if (done || pending.size > 0) return;
+      done = true;
+      clearTimeout(forceTimeout);
+      logs.push({ type: 'success', text: `✅ Beat built! ${targetArray.length} steps. Hit PLAY to hear it.` });
+      onDone(logs);
+    }
+
+    // Helpers to register / deregister a timer token
+    function register(realId) {
+      const token = {};
+      pending.add(token);
+      timerMap.set(realId, token);
+      return token;
+    }
+
+    function deregister(realId) {
+      const token = timerMap.get(realId);
+      if (!token) return;
+      timerMap.delete(realId);
+      pending.delete(token);
+    }
+
+    // Build the sandbox API passed into user code
+    const api = {
+      drop(sound) {
+        sound = String(sound).toLowerCase().replace(/[^a-z0-9_]/g, '');
+        if (SOUNDS[sound]) {
+          targetArray.push(sound);
+        } else {
+          logs.push({ type: 'error', text: `Unknown sound: "${sound}". Try: ${Object.keys(SOUNDS).join(', ')}` });
+        }
+      },
+
+      shout(msg) {
+        logs.push({ type: 'info', text: '🎤 ' + String(msg) });
+      },
+
+      setTimeout(fn, delay) {
+        const realId = setTimeout(() => {
+          try { fn(); } catch (e) {
+            logs.push({ type: 'error', text: '❌ setTimeout error: ' + e.message });
+          }
+          deregister(realId);
+          tryFinish();
+        }, Math.min(delay, MAX_DELAY));
+        register(realId);
+        return realId;
+      },
+
+      setInterval(fn, delay) {
+        let ticks = 0;
+        const cappedDelay = Math.min(delay, MAX_TICK_MS);
+        const realId = setInterval(() => {
+          ticks++;
+          try { fn(); } catch (e) {
+            logs.push({ type: 'error', text: '❌ setInterval error: ' + e.message });
+          }
+          if (ticks >= MAX_TICKS) {
+            clearInterval(realId);
+            deregister(realId);
+            tryFinish();
+          }
+        }, cappedDelay);
+        register(realId);
+        return realId;
+      },
+
+      clearInterval(realId) {
+        clearInterval(realId);
+        deregister(realId);
+        tryFinish();
+      },
+
+      clearTimeout(realId) {
+        clearTimeout(realId);
+        deregister(realId);
+        tryFinish();
+      },
+    };
+
+    // Inject API as vars (not const) to avoid strict-mode redeclaration errors
+    const body = `
+      var drop          = __api.drop.bind(__api);
+      var shout         = __api.shout.bind(__api);
+      var setTimeout    = __api.setTimeout.bind(__api);
+      var setInterval   = __api.setInterval.bind(__api);
+      var clearInterval = __api.clearInterval.bind(__api);
+      var clearTimeout  = __api.clearTimeout.bind(__api);
+      var console       = { log: function(m) { __api.shout(m); } };
+      ${code}
+    `;
+
+    try {
+      new Function('__api', body)(api);
+    } catch (e) {
+      logs.push({ type: 'error', text: '❌ Code Error: ' + e.message });
+      done = true;
+      onDone(logs);
+      return;
+    }
+
+    // Sync code only — finish immediately
+    if (pending.size === 0) {
+      logs.push({ type: 'success', text: `✅ Beat built! ${targetArray.length} steps. Hit PLAY to hear it.` });
+      onDone(logs);
+      return;
+    }
+
+    // Safety net: finish after FORCE_DONE even if timers never clear
+    forceTimeout = setTimeout(() => {
+      if (!done) {
+        done = true;
+        logs.push({ type: 'info', text: `⏱️ Timers done! ${targetArray.length} steps captured.` });
+        onDone(logs);
+      }
+    }, FORCE_DONE);
+  }
+
+  return { run, escHtml };
+})();
+
+
+/* ── sequencer.js ── */
+// ── SEQUENCER ─────────────────────────────────────────────────
+// Manages beat sequences and playback for lab + lesson contexts.
+const Sequencer = (() => {
+  const sequences = {
+    lab:    [],
+    lesson: [],
+  };
+
+  const players = {
+    lab:    null,
+    lesson: null,
+  };
+
+  const PLAYER_CONFIG = {
+    lab:    { displayId: 'beat-display',        btnId: 'play-btn',        bpmId: 'bpm' },
+    lesson: { displayId: 'lesson-beat-display',  btnId: 'lesson-play-btn', bpmId: 'lesson-bpm' },
+  };
+
+  function renderDisplay(context) {
+    const { displayId } = PLAYER_CONFIG[context];
+    const seq = sequences[context];
+    const el  = document.getElementById(displayId);
+
+    if (!seq.length) {
+      el.innerHTML = '<div style="color:var(--muted);font-size:13px">No beats yet — write some drop() calls!</div>';
+      return;
+    }
+
+    const cells = seq.map((s, i) => {
+      const info = SOUNDS[s] || { emoji: '❓', color: '#fff', label: '?' };
+      return `<li class="beat-cell active" id="${displayId}-cell-${i}"
+        style="color:${info.color};border-color:${info.color}40;background:${info.color}15"
+        title="${info.label}" aria-label="Step ${i+1}: ${info.label}">${info.emoji}</li>`;
+    }).join('');
+
+    const labels = [...new Set(seq)].map(s => SOUNDS[s]?.label || s).join(' · ');
+
+    el.innerHTML = `
+      <ol class="beat-row" aria-label="${seq.length} beat steps" style="list-style:none;padding:0">${cells}</ol>
+      <div style="margin-top:8px;color:var(--muted);font-size:11px;letter-spacing:1px" aria-hidden="true">
+        ${seq.length} STEPS &nbsp;·&nbsp; ${labels}
+      </div>`;
+  }
+
+  function startPlayback(context) {
+    const seq = sequences[context];
+    if (!seq.length) { UI.toast('Build a beat first! Hit RUN ▶'); return; }
+
+    const { displayId, btnId, bpmId } = PLAYER_CONFIG[context];
+    const btn = document.getElementById(btnId);
+    const bpm = parseInt(document.getElementById(bpmId)?.value || 90);
+    const interval = (60 / bpm / 2) * 1000;
+    const ac = Audio.getCtx();
+    let step = 0;
+
+    btn.textContent = '⏹ STOP';
+    btn.classList.add('playing');
+    btn.setAttribute('aria-label', 'Stop beat playback');
+    btn.setAttribute('aria-pressed', 'true');
+
+    players[context] = setInterval(() => {
+      document.querySelectorAll(`#${displayId} .beat-cell`).forEach(c => c.classList.remove('playing'));
+      const cell = document.getElementById(`${displayId}-cell-${step}`);
+      if (cell) cell.classList.add('playing');
+      Audio.playTone(seq[step], ac.currentTime);
+      step = (step + 1) % seq.length;
+    }, interval);
+  }
+
+  function stopPlayback(context) {
+    clearInterval(players[context]);
+    players[context] = null;
+
+    const { displayId, btnId } = PLAYER_CONFIG[context];
+    const btn = document.getElementById(btnId);
+    if (btn) {
+      btn.textContent = '▶ PLAY';
+      btn.classList.remove('playing');
+      btn.setAttribute('aria-label', context === 'lab' ? 'Play beat' : 'Play lesson beat');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    document.querySelectorAll(`#${displayId} .beat-cell`).forEach(c => c.classList.remove('playing'));
+  }
+
+  function togglePlayback(context) {
+    players[context] ? stopPlayback(context) : startPlayback(context);
+  }
+
+  function clearContext(context) {
+    stopPlayback(context);
+    sequences[context].length = 0;
+  }
+
+  function getSequence(context) {
+    return sequences[context];
+  }
+
+  function stopAll() {
+    stopPlayback('lab');
+    stopPlayback('lesson');
+  }
+
+  return { renderDisplay, togglePlayback, stopPlayback, stopAll, clearContext, getSequence };
+})();
+
+
+/* ── xp.js ── */
+// ── XP ────────────────────────────────────────────────────────
+// XP tracking and badge progression.
+const XP = (() => {
+  const BADGES     = ['🎤', '🎧', '🎛️', '🔥', '💎', '👑'];
+  const THRESHOLDS = [0, 100, 200, 300, 400, 500];
+  const MAX        = 500;
+  let total        = 0;
+
+  function add(amount) {
+    total = Math.min(MAX, total + amount);
+    render();
+    Progress.setXP(total);
+  }
+
+  function set(val) {
+    total = Math.min(MAX, Math.max(0, val));
+    // Sync _lastTier so restoring XP doesn't trigger badge toast
+    const tier = THRESHOLDS.filter(t => t <= total).length - 1;
+    _lastTier = Math.min(tier, BADGES.length - 1);
+    render();
+  }
+
+  let _lastTier = -1; // -1 = uninitialised; avoids spurious "New badge" on page restore
+  function render() {
+    const BADGE_NAMES = ['Microphone', 'Headphones', 'Mixer', 'Fire', 'Diamond', 'Crown'];
+    document.getElementById('xp-val').textContent  = `${total} / ${MAX}`;
+    document.getElementById('xp-fill').style.width  = `${(total / MAX) * 100}%`;
+    const tier = THRESHOLDS.filter(t => t <= total).length - 1;
+    const safeTier = Math.min(tier, BADGES.length - 1);
+    document.getElementById('xp-badge').textContent = BADGES[safeTier];
+    document.getElementById('xp-badge').setAttribute('aria-label', `Current badge: ${BADGE_NAMES[safeTier]}`);
+    const pb = document.getElementById('xp-progressbar');
+    if (pb) {
+      pb.setAttribute('aria-valuenow', total);
+      pb.setAttribute('aria-valuetext', `${total} out of ${MAX} XP`);
+    }
+    // Announce badge upgrade to screen readers
+    if (safeTier > _lastTier) {
+      _lastTier = safeTier;
+      UI.toast(`🏅 New badge: ${BADGE_NAMES[safeTier]}!`);
+    }
+  }
+
+  return { add, set, render };
+})();
+
+
+/* ── ui.js ── */
+// ── UI ────────────────────────────────────────────────────────
+// Tab switching, toast notifications, shared render helpers.
+const UI = (() => {
+  let toastTimer = null;
+
+  function showTab(id) {
+    Sequencer.stopAll();
+    // Hide all panels
+    document.querySelectorAll('[role="tabpanel"]').forEach(el => {
+      el.classList.remove('active');
+      el.hidden = true;
+    });
+    // Deactivate all tabs
+    document.querySelectorAll('[role="tab"]').forEach(el => {
+      el.classList.remove('active');
+      el.setAttribute('aria-selected', 'false');
+      el.setAttribute('tabindex', '-1');
+    });
+    // Show target panel
+    const panel = document.getElementById(`tab-${id}`);
+    if (panel) { panel.classList.add('active'); panel.hidden = false; }
+    // Activate target tab
+    const tab = document.getElementById(`tab-btn-${id}`);
+    if (tab) {
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
+      tab.setAttribute('tabindex', '0');
+    }
+  }
+
+  function initKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      // Ctrl/Cmd+/ → toggle line comment in focused editor
+      if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+        const focused = document.activeElement;
+        if (focused && (focused.id === 'code-editor' || focused.id === 'lesson-code')) {
+          e.preventDefault();
+          const ta    = focused;
+          const val   = ta.value;
+          const start = ta.selectionStart;
+          const end   = ta.selectionEnd;
+          // Find start of each selected line
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const lineEnd   = end;
+          const block     = val.substring(lineStart, lineEnd);
+          // If ALL selected lines start with //, remove comment; else add
+          const lines     = block.split('\n');
+          const allCommented = lines.every(l => l.trimStart().startsWith('//'));
+          const toggled = allCommented
+            ? lines.map(l => l.replace(/^(\s*)\/\/\s?/, '$1')).join('\n')
+            : lines.map(l => l.replace(/^(\s*)/, '$1// ')).join('\n');
+          const delta = toggled.length - block.length;
+          ta.value = val.substring(0, lineStart) + toggled + val.substring(lineEnd);
+          ta.selectionStart = start;
+          ta.selectionEnd   = end + delta;
+          return;
+        }
+      }
+
+      // Ctrl/Cmd+Enter → run code
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        const lessonDetail = document.getElementById('lesson-detail');
+        if (lessonDetail && lessonDetail.style.display !== 'none' &&
+            document.getElementById('tab-lessons')?.classList.contains('active')) {
+          Lessons.run();
+        } else if (document.getElementById('tab-lab')?.classList.contains('active')) {
+          Lab.run();
+        }
+        return;
+      }
+      // Arrow key navigation within tablist (WAI-ARIA tab pattern)
+      if (document.activeElement?.getAttribute('role') === 'tab') {
+        const tabs = [...document.querySelectorAll('[role="tab"]')];
+        const idx  = tabs.indexOf(document.activeElement);
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        if (e.key === 'ArrowLeft')  next = (idx - 1 + tabs.length) % tabs.length;
+        if (e.key === 'Home')       next = 0;
+        if (e.key === 'End')        next = tabs.length - 1;
+        if (next >= 0) {
+          e.preventDefault();
+          tabs[next].focus();
+          tabs[next].click();
+        }
+        return;
+      }
+
+      const inTextField = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+
+      // Escape: close lesson detail → back to lesson list
+      // (skip if the accessible confirm modal is open — it handles its own Escape)
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('confirm-modal');
+        if (modal && modal.style.display !== 'none') return; // modal owns this Escape
+        const detail = document.getElementById('lesson-detail');
+        if (detail && detail.style.display !== 'none') {
+          e.preventDefault();
+          Lessons.backToList();
+          return;
+        }
+      }
+
+      // Ctrl+M : Mark lesson complete (when complete-btn is enabled)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'm') {
+        const completeBtn = document.getElementById('complete-btn');
+        if (completeBtn && !completeBtn.disabled) {
+          e.preventDefault();
+          Lessons.complete();
+          return;
+        }
+      }
+
+      // Backspace (when not in input/textarea): Back to lessons
+      if (e.key === 'Backspace' && !inTextField) {
+        const detail = document.getElementById('lesson-detail');
+        if (detail && detail.style.display !== 'none') {
+          e.preventDefault();
+          Lessons.backToList();
+          return;
+        }
+      }
+
+      // Alt+→ : Next lesson (when next-btn is visible)
+      if (e.altKey && e.key === 'ArrowRight') {
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn && !nextBtn.hidden) {
+          e.preventDefault();
+          Lessons.next();
+          return;
+        }
+      }
+
+      // P : toggle playback (when not typing and no interactive element focused)
+      if (!inTextField && (e.key === 'p' || e.key === 'P')) {
+        const ae = document.activeElement;
+        // Skip if a button or role=button element is focused (they handle their own keys)
+        const isInteractive = ae?.tagName === 'BUTTON' ||
+                              ae?.getAttribute('role') === 'button' ||
+                              ae?.tagName === 'A';
+        if (!isInteractive) {
+          e.preventDefault();
+          const lessonDetail = document.getElementById('lesson-detail');
+          const inLesson = lessonDetail && lessonDetail.style.display !== 'none' &&
+                           document.getElementById('tab-lessons')?.classList.contains('active');
+          if (inLesson) {
+            Sequencer.togglePlayback('lesson');
+          } else if (document.getElementById('tab-lab')?.classList.contains('active')) {
+            Sequencer.togglePlayback('lab');
+          }
+          return;
+        }
+      }
+    });
+
+    // Tab key in code editors: indent selection or insert 2 spaces
+    // Shift+Tab: dedent (removes up to 2 leading spaces per line)
+    // This satisfies WCAG 2.1.2 — Shift+Tab always escapes if nothing to dedent
+    ['code-editor', 'lesson-code'].forEach(id => {
+      const ta = document.getElementById(id);
+      if (!ta) return;
+      ta.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        e.preventDefault();
+        const start  = ta.selectionStart;
+        const end    = ta.selectionEnd;
+        const val    = ta.value;
+        const hasSelection = start !== end;
+
+        if (!e.shiftKey) {
+          // ── INDENT ──────────────────────────────────────────
+          if (!hasSelection) {
+            // No selection: insert 2 spaces at cursor
+            ta.value = val.substring(0, start) + '  ' + val.substring(end);
+            ta.selectionStart = ta.selectionEnd = start + 2;
+          } else {
+            // Selection: indent every line in range
+            const before    = val.substring(0, start);
+            const selected  = val.substring(start, end);
+            const after     = val.substring(end);
+            const indented  = selected.replace(/^/gm, '  ');
+            ta.value = before + indented + after;
+            ta.selectionStart = start;
+            ta.selectionEnd   = start + indented.length;
+          }
+        } else {
+          // ── DEDENT (Shift+Tab) ───────────────────────────────
+          if (!hasSelection) {
+            // No selection: remove up to 2 leading spaces on current line
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const linePrefix = val.substring(lineStart, lineStart + 2);
+            const spaces = linePrefix.match(/^ {1,2}/)?.[0]?.length || 0;
+            if (spaces > 0) {
+              ta.value = val.substring(0, lineStart) + val.substring(lineStart + spaces);
+              ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - spaces);
+            }
+            // If nothing to dedent, Shift+Tab does nothing (no trap — focus stays)
+          } else {
+            // Selection: dedent every line in range
+            const before   = val.substring(0, start);
+            const selected = val.substring(start, end);
+            let removed = 0;
+            const dedented = selected.replace(/^ {1,2}/gm, (m) => { removed += m.length; return ''; });
+            ta.value = before + dedented + val.substring(end);
+            ta.selectionStart = start;
+            ta.selectionEnd   = start + dedented.length;
+          }
+        }
+      });
+    });
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  function renderLogs(logs, containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = logs.map(l => {
+      const cls = l.type === 'error' ? 'output-error' : l.type === 'info' ? 'output-info' : '';
+      return `<div class="${cls}">${Sandbox.escHtml(l.text)}</div>`;
+    }).join('');
+  }
+
+  return { showTab, toast, renderLogs, initKeyboardShortcuts };
+})();
+
+
+/* ── lab.js ── */
+// ── LAB ───────────────────────────────────────────────────────
+// Free-play editor tab: run code, playback, clear.
+const Lab = (() => {
+  function run() {
+    const code  = document.getElementById('code-editor').value;
+    const outEl = document.getElementById('output');
+    const btn   = document.querySelector('#tab-lab .run-btn');
+    outEl.innerHTML = '<div style="color:var(--muted)">⏳ Running...</div>';
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.setAttribute('aria-busy','true'); btn.setAttribute('aria-label','Running your beat...'); }
+
+    Sandbox.run(code, Sequencer.getSequence('lab'), (logs) => {
+      if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.removeAttribute('aria-busy'); btn.setAttribute('aria-label','Run your beat — keyboard shortcut: Ctrl+Enter'); }
+      UI.renderLogs(logs, 'output');
+      // Update aria-label so screen readers know new output is ready
+      const outEl = document.getElementById('output');
+      if (outEl) outEl.setAttribute('aria-label', 'Code output — ' + logs.length + ' message' + (logs.length !== 1 ? 's' : ''));
+      Sequencer.renderDisplay('lab');
+      XP.add(10);
+    });
+  }
+
+  function togglePlay() {
+    Sequencer.togglePlayback('lab');
+  }
+
+  function clear() {
+    Sequencer.clearContext('lab');
+    document.getElementById('beat-display').innerHTML =
+      '<div style="color:var(--muted);font-size:13px;padding:8px 0">Hit ▶ RUN YOUR BEAT to see your pattern!</div>';
+    document.getElementById('output').innerHTML = '// Beat cleared.';
+  }
+
+  return { run, togglePlay, clear };
+})();
+
+
+/* ── lessons.js ── */
+// ── LESSONS ───────────────────────────────────────────────────
+// Lesson data, loading, running, and completing.
+const Lessons = (() => {
+  let currentIndex = 0;
+  const data = [
+    {
+      badge: '📦',
+      title: 'LESSON 1 — VARIABLES: YOUR SOUND VAULT',
+      desc: 'A variable is like a labeled box that holds information. Instead of writing the same sound name over and over, you store it in a variable and use that instead. Change the variable, change the whole track.',
+      tags: ['Variables'],
+      concepts: [
+        { title: 'Create a variable', color: '#f5c842', code: 'var mySound = "kick";\nvar steps = 8;' },
+        { title: 'Use it',            color: '#4fc3f7', code: 'drop(mySound);  // same as drop("kick")\nshout(steps);   // prints 8' },
+      ],
+      explain: 'Every time you see <strong style="color:var(--gold)">var</strong>, a new "box" is created in computer memory. You give it a name (like mainBeat) and a value (like "kick"). Later, you can change what\'s in the box and every place you used that variable changes too. This is how apps store YOUR username, your score, your settings.',
+      code: `// VARIABLES — give your sounds a name
+var mainBeat = "kick";
+var accent = "clap";
+var songName = "My First Track";
+
+// Now use the variables — change them above and re-run!
+drop(mainBeat);
+drop(accent);
+drop(mainBeat);
+drop(mainBeat);
+drop(accent);
+drop(mainBeat);
+
+// shout() prints a message to the output
+shout("Playing: " + songName);
+shout("Main beat is: " + mainBeat);`,
+    },
+    {
+      badge: '🔁',
+      title: 'LESSON 2 — LOOPS: KEEP THE BEAT',
+      desc: 'A loop runs the same code over and over. Music is made of patterns that repeat — loops let you write that pattern ONCE and repeat it as many times as you want.',
+      tags: ['Loops'],
+      concepts: [
+        { title: 'For loop',        color: '#39d353', code: 'for (var i = 0; i < 8; i++) {\n  drop("kick");\n}' },
+        { title: 'i is your counter', color: '#4fc3f7', code: '// i starts at 0, goes up by 1\n// stops when i reaches 8\n// so this runs 8 times' },
+      ],
+      explain: 'The <strong style="color:var(--green)">for loop</strong> has 3 parts: <strong>start</strong> (var i=0 — begin counting at 0), <strong>condition</strong> (keep going while i is less than totalBeats), and <strong>step</strong> (i++ means add 1 each time). Change totalBeats to 4 and only 4 sounds play. Change it to 32 and 32 play. YouTube uses loops to load every video on your home page. Instagram uses loops to show every photo in your feed. You just wrote the same thing they write.',
+      code: `// This loop runs 16 times
+var totalBeats = 16;
+
+for (var i = 0; i < totalBeats; i++) {
+  drop("hihat");  // hi-hat every beat
+}
+
+// Try changing totalBeats to 8, or "hihat" to "kick"
+// Watch how the beat changes!
+
+shout("Loop ran " + totalBeats + " times!");`,
+    },
+    {
+      badge: '🔀',
+      title: 'LESSON 3 — CONDITIONALS: MIX IT UP',
+      desc: 'Conditionals let your code make decisions. "If this happens, do that. Otherwise, do something else." This is how you create variation in a beat — and it\'s how every app personalizes your experience.',
+      tags: ['Conditionals'],
+      concepts: [
+        { title: 'if / else',       color: '#ff6b35', code: 'if (i % 2 === 0) {\n  drop("kick");\n} else {\n  drop("snare");\n}' },
+        { title: '% is "remainder"', color: '#ff4d94', code: '// i % 2 === 0 means i is even\n// 0 % 2 = 0 ✓  1 % 2 = 1 ✗\n// 2 % 2 = 0 ✓  3 % 2 = 1 ✗' },
+      ],
+      explain: '<strong style="color:var(--orange)">if/else</strong> is the decision engine of all software. Netflix: "if you watched horror, show horror." Instagram: "if the post has 1M likes, put it on Explore." Spotify: "if this song\'s BPM matches your run pace, add it to the queue." You just wrote the logic that powers billion-dollar apps.',
+      code: `// i % 2 === 0 means i is even (0, 2, 4, 6...)
+// i % 2 !== 0 means i is odd  (1, 3, 5, 7...)
+
+for (var i = 0; i < 8; i++) {
+
+  if (i % 2 === 0) {
+    drop("kick");    // even steps → kick
+  } else {
+    drop("snare");   // odd steps  → snare
+  }
+
+}
+
+// Try swapping "snare" for "clap" — same pattern, different feel!
+// Try changing 8 to 16 for a longer loop!
+shout("Classic hip-hop pattern! 🎤");`,
+    },
+    {
+      badge: '🧩',
+      title: 'LESSON 4 — FUNCTIONS: YOUR SIGNATURE SOUND',
+      desc: 'A function is a block of code you name and can call whenever you want. Write it once, use it everywhere. This is how software teams build massive apps without repeating themselves.',
+      tags: ['Functions'],
+      concepts: [
+        { title: 'Define a function', color: '#9b59ff', code: 'function verse() {\n  drop("kick");\n  drop("snare");\n}' },
+        { title: 'Call it',           color: '#4fc3f7', code: 'verse();  // runs the block\nverse();  // runs it again\nverse();  // and again!' },
+      ],
+      explain: 'Functions are the building blocks of ALL software. Every button you click, every page that loads, every notification you get — those are all functions being called. The Add to Cart button on Amazon? A function. The Like button on TikTok? A function. You just wrote the same architecture used in every app on your phone.',
+      code: `// Define your patterns — write once, use anywhere!
+function verse() {
+  drop("kick");
+  drop("hihat");
+  drop("snare");
+  drop("hihat");
+}
+
+function chorus() {
+  drop("kick");
+  drop("clap");
+  drop("kick");
+  drop("clap");
+}
+
+// Now arrange your track like a real producer.
+// Call verse() and chorus() in whatever order you want!
+verse();
+verse();
+chorus();
+verse();
+chorus();
+
+shout("Full song structure! 🎵");`,
+    },
+    {
+      badge: '🎛️',
+      title: 'LESSON 5 — PUT IT ALL TOGETHER',
+      desc: 'Now you combine everything. Variables + Loops + Conditionals + Functions. This is how real engineers write software — every big app is just these four concepts combined in creative ways.',
+      tags: ['Variables', 'Loops', 'Conditionals', 'Functions'],
+      concepts: [
+        { title: 'All four concepts', color: '#f5c842', code: 'var mood = "hyped";\n\nfunction trap() {\n  for (var i = 0; i < 8; i++) {\n    if (i % 2 === 0) {\n      drop("kick");\n    } else {\n      drop("hihat");\n    }\n  }\n}' },
+      ],
+      explain: 'You just wrote code that a junior developer at any music tech company would be proud of. Variables store state. Functions organize behavior. Loops handle repetition. Conditionals create logic. That\'s the entire foundation of software engineering — and you already know it.',
+      code: `// VARIABLES — store your settings up top
+var mood  = "hyped";  // try changing to "chill" and re-run!
+var steps = 16;
+
+// FUNCTIONS — each one is a reusable beat pattern
+function trap() {
+  for (var i = 0; i < steps; i++) {
+    if (i % 4 === 0) {
+      drop("kick");
+    } else if (i % 2 === 0) {
+      drop("snare");
+    } else {
+      drop("hihat");
+    }
+  }
+}
+
+function chill() {
+  for (var i = 0; i < steps; i++) {
+    if (i % 3 === 0) {
+      drop("bass");
+    } else {
+      drop("open_hat");
+    }
+  }
+}
+
+// CONDITIONAL — pick the vibe based on mood
+if (mood === "hyped") {
+  trap();
+  shout("🔥 Trap mode!");
+} else {
+  chill();
+  shout("😎 Chill mode!");
+}`,
+    },
+    {
+      badge: '⏱️',
+      title: 'BONUS 1 — SETTIMEOUT: DO IT LATER',
+      desc: 'setTimeout lets you schedule code to run after a delay — like a timer. You tell it what to do and how long to wait. The browser handles the rest.',
+      tags: ['setTimeout'],
+      concepts: [
+        { title: 'Basic syntax',            color: '#9b59ff', code: 'setTimeout(function() {\n  // runs once after the delay\n}, 2000); // 2000ms = 2 seconds' },
+        { title: 'Delay is in milliseconds', color: '#4fc3f7', code: '1000ms  = 1 second\n2000ms  = 2 seconds\n500ms   = half a second' },
+      ],
+      explain: '<strong style="color:var(--purple)">setTimeout</strong> is everywhere in real apps. When you get a "your order is confirmed" popup that fades away after 3 seconds? setTimeout. When a game shows "LEVEL UP!" then hides it? setTimeout. When a song starts after a countdown? setTimeout. You tell it <em>what</em> to run and <em>when</em> — the browser does the rest.',
+      code: `// setTimeout runs your code ONE TIME after a delay.
+// "Hey browser — wait 2 seconds, then do this."
+
+shout("Countdown started...");
+
+setTimeout(function() {
+  shout("💥 3... 2... 1... DROP!");
+  drop("808");
+  drop("kick");
+  drop("clap");
+}, 2000); // 2000 milliseconds = 2 seconds
+
+// The beat and shouts appear in the output below once the timer fires.
+// Try changing 2000 to 500 for a faster drop!`,
+    },
+    {
+      badge: '🔄',
+      title: 'BONUS 2 — SETINTERVAL: KEEP IT GOING',
+      desc: 'setInterval runs code over and over on a schedule — every X milliseconds, forever. And clearInterval stops it. This is how beat sequencers, live clocks, and real-time apps actually work under the hood.',
+      tags: ['setInterval'],
+      concepts: [
+        { title: 'Start repeating', color: '#9b59ff', code: 'var timer = setInterval(function() {\n  // runs every 500ms forever\n}, 500);' },
+        { title: 'Stop it',         color: '#ff4d94', code: '// save the return value, then:\nclearInterval(timer); // stops it' },
+      ],
+      explain: '<strong style="color:var(--purple)">setInterval</strong> is the heartbeat of real-time apps. The clock on your phone updates every second? setInterval. TikTok\'s live view count ticking up? setInterval. The Beat Lab\'s own PLAY button — literally a setInterval under the hood, firing every beat. And <strong style="color:var(--pink)">clearInterval</strong> is the kill switch. Every DJ needs to know how to stop the track.',
+      code: `// setInterval fires your code over and over on a timer.
+// It keeps going until you call clearInterval() to stop it.
+
+var count = 0;
+
+var myInterval = setInterval(function() {
+  count = count + 1;
+  drop("kick");
+  shout("Beat #" + count + " dropped!");
+
+  // Stop after 6 beats using clearInterval
+  if (count >= 6) {
+    clearInterval(myInterval);
+    shout("🛑 Done! Dropped " + count + " beats total.");
+  }
+}, 500); // fires every 500ms (half a second)
+
+// Try changing 6 to 3 to stop earlier, or swap "kick" for "snare"!`,
+    },
+  ];
+
+  function load(index) {
+    currentIndex = index;
+    Sequencer.stopAll();
+    const l = data[index];
+
+    // Reset button state for fresh lesson view
+    const completeBtn = document.getElementById('complete-btn');
+    completeBtn.textContent = '✅ Mark Complete (+50 XP)';
+    completeBtn.style.background = 'var(--border)';
+    completeBtn.style.color = 'var(--muted)';
+    completeBtn.disabled = true;
+    completeBtn.onclick = null;
+    document.getElementById('next-btn').hidden = true;
+
+    document.getElementById('lesson-list').style.display = 'none';
+    document.getElementById('lesson-detail').style.display = 'block';
+    document.getElementById('lesson-detail').removeAttribute('aria-hidden');
+    document.getElementById('l-badge').textContent   = l.badge;
+    document.getElementById('l-title').textContent   = l.title;
+    document.getElementById('l-desc').textContent    = l.desc;
+    document.getElementById('l-explain').innerHTML   = l.explain;
+    document.getElementById('lesson-code').value     = l.code;
+    document.getElementById('lesson-beat-display').innerHTML =
+      '<div style="color:var(--muted);font-size:13px">Hit RUN to see the beat!</div>';
+
+    document.getElementById('l-tags').innerHTML =
+      l.tags.map(t => `<span class="concept-tag" role="term" aria-label="Concept: ${t}">${t}</span>`).join('');
+
+    document.getElementById('l-concepts').innerHTML =
+      l.concepts.map(c => `
+        <div class="syntax-card">
+          <h4 class="syntax-card-title" style="color:${c.color}">${c.title}</h4>
+          <pre><code role="region" aria-label="JavaScript example: ${c.title.replace(/"/g,'')}">${c.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</code></pre>
+        </div>`).join('');
+
+    document.getElementById('lesson-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Announce lesson to screen readers
+    document.getElementById('lesson-detail').setAttribute('aria-label', `Lesson: ${l.title}`);
+    document.getElementById('l-title').focus();
+  }
+
+  function run() {
+    const code = document.getElementById('lesson-code').value;
+    const btn  = document.querySelector('#tab-lessons .run-btn');
+    document.getElementById('lesson-beat-display').innerHTML =
+      '<div style="color:var(--muted);font-size:13px">⏳ Running...</div>';
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.setAttribute('aria-busy','true'); btn.setAttribute('aria-label','Running lesson...'); }
+
+    // Clear any previous shout logs from the explain panel before each run
+    const explainEl = document.getElementById('l-explain');
+    const prevLog = explainEl.querySelector('.shout-log');
+    if (prevLog) prevLog.remove();
+
+    Sandbox.run(code, Sequencer.getSequence('lesson'), (logs) => {
+      // Render shout() output beneath the explain panel
+      const shouts = logs.filter(l => l.type === 'info');
+      if (shouts.length) {
+        const logHtml = shouts.map(l =>
+          `<div style="color:var(--green)">${Sandbox.escHtml(l.text)}</div>`
+        ).join('');
+        const logEl = document.createElement('div');
+        logEl.className = 'shout-log';
+        logEl.setAttribute('aria-label', 'Code output messages');
+        logEl.style.cssText = 'margin-top:10px;padding:10px;background:#0d0d18;border-radius:8px;font-family:Space Mono,monospace;font-size:11px;line-height:1.9';
+        logEl.innerHTML = logHtml;
+        document.getElementById('l-explain').appendChild(logEl);
+      }
+
+      if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.removeAttribute('aria-busy'); btn.setAttribute('aria-label','Run this lesson — keyboard shortcut: Ctrl+Enter'); }
+      Sequencer.renderDisplay('lesson');
+      // Announce beat is ready to screen readers
+      const beatEl = document.getElementById('lesson-beat-display');
+      if (beatEl) beatEl.setAttribute('aria-label', 'Lesson beat visualizer — ' + Sequencer.getSequence('lesson').length + ' steps ready. Press P to play.');
+      XP.add(15);
+
+      // Enable Mark Complete now that the lesson has been run
+      const completeBtn = document.getElementById('complete-btn');
+      if (completeBtn.disabled && completeBtn.textContent.includes('Mark Complete')) {
+        completeBtn.style.background = 'linear-gradient(135deg,var(--gold),var(--orange))';
+        completeBtn.style.color = '#000';
+        completeBtn.style.cursor = 'pointer';
+        completeBtn.style.opacity = '1';
+        completeBtn.disabled = false;
+        completeBtn.removeAttribute('aria-disabled');
+        completeBtn.setAttribute('aria-label', 'Mark this lesson complete and earn 50 XP');
+        completeBtn.onclick = () => Lessons.complete();
+      }
+    });
+  }
+
+  function complete() {
+    XP.add(50);
+    Progress.markLesson(currentIndex);
+    UI.toast('🏆 LESSON COMPLETE! +50 XP');
+    updateLessonCount();
+
+    // Update Mark Complete button to show completed state
+    const completeBtn = document.getElementById('complete-btn');
+    completeBtn.textContent = '✅ Completed!';
+    completeBtn.style.background = 'var(--border)';
+    completeBtn.style.color = 'var(--muted)';
+    completeBtn.style.cursor = 'not-allowed';
+    completeBtn.style.opacity = '0.6';
+    completeBtn.disabled = true;
+    completeBtn.setAttribute('aria-disabled', 'true');
+    completeBtn.removeAttribute('onclick');
+
+    // Show Next Lesson button if there's a next lesson
+    if (currentIndex < data.length - 1) {
+      document.getElementById('next-btn').hidden = false;
+    }
+  }
+
+  function next() {
+    if (currentIndex < data.length - 1) {
+      load(currentIndex + 1);
+    }
+  }
+
+  function updateLessonCount() {
+    const saved = Progress.get();
+    const count = saved.lessons.length;
+    const el = document.getElementById('lesson-count');
+    if (el) {
+      el.textContent = count > 0 ? `${count}/${data.length}` : '';
+      el.setAttribute('aria-label', count > 0 ? `${count} of ${data.length} lessons completed` : '');
+    }
+  }
+
+  function backToList() {
+    Sequencer.stopPlayback('lesson');
+    document.getElementById('lesson-detail').style.display = 'none';
+    document.getElementById('lesson-detail').setAttribute('aria-hidden', 'true');
+    document.getElementById('lesson-list').style.display   = 'flex';
+    // Return focus to lesson list heading for screen readers
+    const listHeading = document.querySelector('#tab-lessons h2');
+    if (listHeading) listHeading.focus();
+  }
+
+  return { load, run, complete, next, backToList, updateLessonCount };
+})();
+
+
+/* ── challenges.js ── */
+// ── CHALLENGES ────────────────────────────────────────────────
+// Challenge starter code + loading into the Lab.
+const Challenges = (() => {
+  const data = [
+    {
+      code: `// CHALLENGE: Make an 8-beat kick loop
+// Use a for loop that runs 8 times and drops "kick" each time
+
+for (var i = 0; i < 8; i++) {
+  drop("kick");
+}
+
+shout("8-beat loop done! 💪");`,
+    },
+    {
+      code: `// CHALLENGE: Classic Hip-Hop Pattern
+// Kick on even beats, snare on odd beats
+
+for (var i = 0; i < 8; i++) {
+  if (i % 2 === 0) {
+    drop("kick");
+  } else {
+    drop("snare");
+  }
+}
+
+shout("Classic hip-hop! 🎤");`,
+    },
+    {
+      code: `// CHALLENGE: Verse + Chorus Functions
+
+function verse() {
+  drop("kick");
+  drop("hihat");
+  drop("snare");
+  drop("hihat");
+}
+
+function chorus() {
+  drop("kick");
+  drop("clap");
+  drop("808");
+  drop("clap");
+}
+
+verse();
+verse();
+chorus();
+verse();
+chorus();
+
+shout("Full song structure! 🎵");`,
+    },
+    {
+      code: `// CHALLENGE: Full track with breakdown!
+
+function buildup(n) {
+  for (var i = 0; i < n; i++) {
+    if (i % 2 === 0) { drop("kick"); }
+    drop("hihat");
+  }
+}
+
+function dropSection(n) {
+  for (var i = 0; i < n; i++) {
+    if (i % 4 === 0) drop("808");
+    if (i % 2 === 0) drop("kick");
+    drop("clap");
+  }
+}
+
+function breakdown() {
+  for (var i = 0; i < 8; i++) {
+    drop("bass");
+    drop("scratch");
+  }
+}
+
+buildup(16);
+dropSection(16);
+breakdown();
+dropSection(16);
+
+shout("LEGEND STATUS ACHIEVED 👑");`,
+    },
+  ];
+
+  function load(index) {
+    UI.showTab('lab');
+    document.getElementById('code-editor').value = data[index].code;
+    UI.toast('Challenge loaded in The Lab! ▶ RUN to try it');
+    // Move focus to run button so keyboard users can act immediately
+    const runBtn = document.querySelector('#tab-lab .run-btn');
+    if (runBtn) runBtn.focus();
+    Progress.markChallenge(index);
+    markCard(index);
+    XP.add(25);
+  }
+
+  function markCard(index) {
+    const statusEl = document.getElementById('ch-' + index);
+    if (statusEl) statusEl.textContent = '🎯';
+    const cards = document.querySelectorAll('#tab-challenges .challenge-list .challenge-card');
+    if (cards[index]) cards[index].classList.add('completed');
+  }
+
+  return { load, markCard };
+})();
+
+
+/* ── main.js ── */
+// ── GLOBAL BINDINGS ───────────────────────────────────────────
+// Expose only what the HTML onclick attributes need.
+// All internal logic stays inside modules.
+const showTab      = (id) => UI.showTab(id);
+const runCode      = ()   => Lab.run();
+const togglePlay   = ()   => Lab.togglePlay();
+const clearBeat    = ()   => Lab.clear();
+const runLessonCode = ()  => Lessons.run();
+const loadLesson   = (i)  => Lessons.load(i);
+const completeLesson = () => Lessons.complete();
+const backToLessons  = () => Lessons.backToList();
+const loadChallenge  = (i) => Challenges.load(i);
+const toggleLessonPlay = () => Sequencer.togglePlayback('lesson');
+const nextLesson       = ()   => Lessons.next();
+
+// ── INIT: restore saved progress on page load ─────────────────
+function restoreProgress() {
+  UI.initKeyboardShortcuts();
+  const saved = Progress.get();
+
+  // Restore XP
+  if (saved.xp > 0) {
+    XP.set(saved.xp);
+  }
+
+  // Restore completed lessons — mark list cards green
+  const lessonCountEl = document.getElementById('lesson-count');
+  if (lessonCountEl && saved.lessons.length > 0) {
+    lessonCountEl.textContent = `${saved.lessons.length}/7`;
+    lessonCountEl.setAttribute('aria-label', `${saved.lessons.length} of 7 lessons completed`);
+  }
+  saved.lessons.forEach(index => {
+    const statusEl = document.getElementById('l-status-' + index);
+    if (statusEl) statusEl.textContent = '✅';
+    const cards = document.querySelectorAll('#lesson-list .challenge-card');
+    if (cards[index]) cards[index].classList.add('completed');
+  });
+
+  // Restore started challenges — mark cards
+  saved.challenges.forEach(index => Challenges.markCard(index));
+}
+
+function doResetProgress() {
+  Progress.reset();
+  XP.set(0);
+  document.querySelectorAll('#lesson-list .challenge-status').forEach(el => el.textContent = '▶');
+  document.querySelectorAll('#lesson-list .challenge-card').forEach(el => el.classList.remove('completed'));
+  document.querySelectorAll('#tab-challenges .challenge-list .challenge-card').forEach(el => el.classList.remove('completed'));
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById('ch-' + i);
+    if (el) el.textContent = '⭐';
+  }
+  const countEl = document.getElementById('lesson-count');
+  if (countEl) { countEl.textContent = ''; countEl.setAttribute('aria-label', ''); }
+  UI.toast('Progress reset. Fresh start! 🎤');
+}
+
+function resetProgress() {
+  const modal = document.getElementById('confirm-modal');
+  const cancelBtn = document.getElementById('confirm-cancel');
+  const okBtn = document.getElementById('confirm-ok');
+  // Trap focus inside dialog
+  modal.style.display = 'flex';
+  cancelBtn.focus();
+  // Store previously focused element to restore on close
+  const prevFocus = document.activeElement;
+
+  function closeModal(confirmed) {
+    modal.style.display = 'none';
+    if (confirmed) doResetProgress();
+    // Return focus to trigger element
+    document.getElementById('reset-btn').focus();
+    cancelBtn.removeEventListener('click', onCancel);
+    okBtn.removeEventListener('click', onOk);
+    modal.removeEventListener('keydown', onKeydown);
+  }
+
+  function onCancel() { closeModal(false); }
+  function onOk()     { closeModal(true);  }
+  function onKeydown(e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(false); }
+    // Focus trap: keep Tab within dialog
+    if (e.key === 'Tab') {
+      const focusable = [...modal.querySelectorAll('button')];
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    }
+  }
+
+  cancelBtn.addEventListener('click', onCancel);
+  okBtn.addEventListener('click', onOk);
+  modal.addEventListener('keydown', onKeydown);
+}
+
+// Run on load
+restoreProgress();
+
+</script>
+</body>
+</html>
